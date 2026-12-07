@@ -39,7 +39,7 @@ House routes are under `/house/*`. Broker routes are everything else under the s
 
 ## Broker flow (distribution)
 
-Order matters. Registration and USDC purchase require an approved identity and a completed eligibility profile. Registration complete (`whitelisted`) is required before a USDC intent.
+Order matters. Registration and purchase require an approved identity and a completed eligibility profile. Registration complete (`whitelisted`) is required before a purchase intent.
 
 | Step | Method | Path |
 | --- | --- | --- |
@@ -49,7 +49,7 @@ Order matters. Registration and USDC purchase require an approved identity and a
 | 4 | `POST` | `/assets/{assetId}/registration` |
 | 5 | Wait for `registration.completed` (or Admin/House complete registration) |
 | 6 | `POST` | `/assets/{assetId}/purchase-intents` |
-| 7 | Send `paymentInstructions.amount` in USDC to `paymentInstructions.receiveAddress` |
+| 7 | Send `paymentInstructions.amount` in `paymentInstructions.currency` to `paymentInstructions.receiveAddress` |
 | 8 | `POST` | `/purchase-intents/{intentId}/payment` |
 | 9 | `GET` | `/purchase-intents/{intentId}` (repeat until `settled`) |
 | 10 | `GET` | `/investors/{externalUserId}/intents` |
@@ -80,7 +80,7 @@ Platform-admin approval steps stay on Admin. They are not House API endpoints.
    - `brokerApiKey`: staging Broker `jvpk_…` key
    - `houseApiKey`: staging House `jvpk_…` key
    - `externalUserId`, `assetId` / `offeringId` as you progress
-   - `paymentTxHash`: the hash of the USDC transfer, before **Record USDC payment**. `intentId` is set when the intent is created.
+   - `paymentTxHash`: the hash of the payment transfer, before **Record payment**. `intentId` is set when the intent is created.
 3. Run the **Broker** folder, then the **House** folder (or House first if the offering does not exist yet).
 
 Do not put production keys in the collection. Rotate any key that was pasted into a shared demo machine.
@@ -89,5 +89,5 @@ Do not put production keys in the collection. Rotate any key that was pasted int
 
 - Staging data can be reset. Do not treat balances or offerings as permanent.
 - Identity import does not approve KYC. An administrator or compliance process on staging must approve the investor before registration succeeds.
-- USDC intent create returns payment instructions with the investor's account address. Settlement runs after the transfer hash is recorded and needs a readable transfer on the staging chain.
+- Purchase intent create returns payment instructions with the investor's account address. Settlement runs after the transfer hash is recorded and needs a readable transfer on the staging chain.
 - Bank-allocation create/settle helpers remain retired (`410`).

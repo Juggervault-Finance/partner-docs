@@ -139,7 +139,7 @@
           }
         },
         {
-          "name": "Create USDC purchase intent",
+          "name": "Create purchase intent",
           "event": [
             {
               "listen": "test",
@@ -176,7 +176,7 @@
           }
         },
         {
-          "name": "Record USDC payment",
+          "name": "Record payment",
           "request": {
             "method": "POST",
             "header": [

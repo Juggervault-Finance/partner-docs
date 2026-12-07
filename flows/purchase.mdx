@@ -1,9 +1,9 @@
 ---
 title: "Purchase"
-description: "Partner USDC purchase intents, settlement, and retired bank allocation."
+description: "Partner purchase intents, settlement, and retired bank allocation."
 ---
 
-## Partner USDC purchase intents
+## Partner purchase intents
 
 After registration is complete (`whitelisted`), create a Partner purchase intent:
 
@@ -13,7 +13,8 @@ The investor's Juggervault account must be open. If it is not, the response is `
 
 The response includes the intent and `paymentInstructions` with:
 
-- `receiveAddress`: the investor's own Juggervault account address. The investor sends the USDC there.
+- `currency` and `paymentMethod`: the offering's settlement currency. An offering with `primarySaleCurrency` `USD` settles in USDC (`usdc`). An offering with `primarySaleCurrency` `NGN` settles in cNGN (`cngn`). `amount` is in that currency.
+- `receiveAddress`: the investor's own Juggervault account address. The investor sends the payment there.
 - Exact `amount` and `tokenAmount`. `amount` includes the offering's execution fee: the units multiplied by the unit price, plus the fee. See [Fees](/guides/fees).
 - `paymentReference`
 - `chainId`
@@ -24,24 +25,24 @@ Example: 5 units at 10 USDC is 50 USDC for the shares plus 0.5 USDC execution fe
 
 ## Settlement
 
-After the investor sends the USDC, record the transfer hash with `POST /purchase-intents/{intentId}/payment`. `bankReference` must be the transaction hash (`0x` followed by 64 hexadecimal characters). A hash already recorded on another intent returns `409`. The intent moves to `payment_submitted`.
+After the investor sends the payment, record the transfer hash with `POST /purchase-intents/{intentId}/payment`. `bankReference` must be the transaction hash (`0x` followed by 64 hexadecimal characters). A hash already recorded on another intent returns `409`. The intent moves to `payment_submitted`.
 
 Juggervault then settles the purchase without further calls:
 
-1. It reads the transfer and confirms that it paid at least `amount` in USDC into the investor's account, and that the account still holds that amount.
+1. It reads the transfer and confirms that it paid at least `amount` in the intent's `currency` into the investor's account, and that the account still holds that amount.
 2. The investor's account buys the units through the primary sale. Units are issued to that account.
 3. The intent moves to `settled`. `purchase.settled`, which carries the `intentId`, and `holding.updated` are sent. See [Webhooks](/guides/webhooks).
 
-Juggervault pays the processing fee for both settlement transactions. It is never deducted from the investor's USDC, so the full `amount` goes to the purchase. If the processing fee cannot be covered, nothing is submitted, the USDC stays in the investor's account, and settlement is retried.
+Juggervault pays the processing fee for both settlement transactions. It is never deducted from the investor's payment, so the full `amount` goes to the purchase. If the processing fee cannot be covered, nothing is submitted, the payment stays in the investor's account, and settlement is retried.
 
 | Outcome | Intent status |
 | --- | --- |
 | Transfer not yet readable on the network | Stays `payment_submitted`. Settlement is retried every few minutes. |
 | Transfer below `amount`, sent to another address, or failed | Returns to `pending_payment`. Record a new transfer hash. |
-| Purchase could not be completed | Stays `payment_submitted`. The USDC stays in the investor's account and settlement is retried. |
+| Purchase could not be completed | Stays `payment_submitted`. The payment stays in the investor's account and settlement is retried. |
 | Units issued | `settled` |
 
-The House API does not settle Partner USDC intents. `POST /house/offerings/{offeringId}/intents/{intentId}/settle` returns `410`.
+The House API does not settle Partner purchase intents. `POST /house/offerings/{offeringId}/intents/{intentId}/settle` returns `410`.
 
 Requires `purchase:write`. The investor must be linked to the calling broker.
 
